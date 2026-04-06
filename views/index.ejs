@@ -1,0 +1,225 @@
+<html>
+
+<head>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body>
+  <div>
+    <div class="header">
+      <div class="header-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+      </div>
+      <div>
+        <h1>API REST — Gestión de Items</h1>
+        <p>Panel de administración</p>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('items')">Items</button>
+      <button class="tab" onclick="switchTab('crear')">Crear / Editar</button>
+      <button class="tab" onclick="switchTab('usuarios')">Usuarios externos</button>
+    </div>
+
+    <div id="tab-items" class="panel active">
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-val" id="m-total">—</div>
+          <div class="metric-label">Total items</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val" id="m-last">—</div>
+          <div class="metric-label">Último ID</div>
+        </div>
+        <div class="metric">
+          <div class="metric-val" id="m-status">—</div>
+          <div class="metric-label">Estado API</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Consultar items</div>
+        <div class="row">
+          <button class="btn btn-primary" onclick="getItems()">Listar todos</button>
+          <input type="number" id="getId" placeholder="ID específico" style="width:150px">
+          <button class="btn" onclick="getById()">Buscar por ID</button>
+          <span class="loading" id="load-items"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Eliminar item</div>
+        <div class="row">
+          <input type="number" id="deleteId" placeholder="ID a eliminar" style="width:150px">
+          <button class="btn btn-danger" onclick="deleteItem()">Eliminar</button>
+          <span class="loading" id="load-delete"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-crear" class="panel">
+      <div class="card">
+        <div class="card-label">Nuevo item</div>
+        <div class="row" style="flex-direction:column; align-items:flex-start; gap:10px">
+          <input type="text" id="postNombre" placeholder="Nombre del item" style="width:300px">
+          <input type="text" id="postDesc" placeholder="Descripción" style="width:300px">
+          <div class="row">
+            <button class="btn btn-success" onclick="createItem()">Crear item</button>
+            <span class="loading" id="load-crear"></span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Actualizar item existente</div>
+        <div class="row" style="flex-direction:column; align-items:flex-start; gap:10px">
+          <input type="number" id="putId" placeholder="ID del item a editar" style="width:200px">
+          <input type="text" id="putNombre" placeholder="Nuevo nombre" style="width:300px">
+          <input type="text" id="putDesc" placeholder="Nueva descripción" style="width:300px">
+          <div class="row">
+            <button class="btn btn-primary" onclick="updateItem()">Actualizar</button>
+            <span class="loading" id="load-update"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-usuarios" class="panel">
+      <div class="card">
+        <div class="card-label">Datos desde jsonplaceholder</div>
+        <div class="row">
+          <button class="btn btn-primary" onclick="getUsuarios()">Listar usuarios</button>
+          <button class="btn" onclick="getResumen()">Solo nombre y email</button>
+          <span class="loading" id="load-usuarios"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-label">Filtrar por ciudad</div>
+        <div class="row">
+          <input type="text" id="ciudadInput" placeholder="ej: Gwenborough" style="width:220px">
+          <button class="btn btn-primary" onclick="filtrarCiudad()">Filtrar</button>
+          <span class="loading" id="load-filtrar"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-box">
+      <div class="result-header">
+        <span class="result-title">Respuesta</span>
+        <span class="status-badge" id="badge"></span>
+      </div>
+      <pre id="resultado">Aquí aparecerá la respuesta del servidor...</pre>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach((t, i) => {
+        const names = ['items', 'crear', 'usuarios'];
+        t.classList.toggle('active', names[i] === name);
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    function showLoading(id, show) {
+      document.getElementById(id).style.display = show ? 'inline-block' : 'none';
+    }
+
+    function mostrar(data, ok) {
+      const pre = document.getElementById('resultado');
+      const badge = document.getElementById('badge');
+      pre.style.opacity = 0;
+      setTimeout(() => {
+        pre.textContent = JSON.stringify(data, null, 2);
+        pre.style.opacity = 1;
+        badge.className = 'status-badge ' + (ok ? 'status-ok' : 'status-err');
+        badge.textContent = ok ? '200 OK' : 'Error';
+      }, 80);
+      pre.style.transition = 'opacity 0.15s';
+    }
+
+    async function getItems() {
+      showLoading('load-items', true);
+      try {
+        const r = await fetch('/items');
+        const data = await r.json();
+        mostrar(data, r.ok);
+        if (Array.isArray(data)) {
+          document.getElementById('m-total').textContent = data.length;
+          document.getElementById('m-last').textContent = data.length ? data[data.length - 1].id : '—';
+          document.getElementById('m-status').textContent = 'Online';
+        }
+      } catch (e) { mostrar({ error: 'No se pudo conectar' }, false); }
+      showLoading('load-items', false);
+    }
+
+    async function getById() {
+      const id = document.getElementById('getId').value;
+      if (!id) return mostrar({ error: 'Ingresa un ID' }, false);
+      showLoading('load-items', true);
+      try { const r = await fetch(`/items/${id}`); mostrar(await r.json(), r.ok); }
+      catch (e) { mostrar({ error: 'Error de conexión' }, false); }
+      showLoading('load-items', false);
+    }
+
+    async function createItem() {
+      const nombre = document.getElementById('postNombre').value;
+      const descripcion = document.getElementById('postDesc').value;
+      showLoading('load-crear', true);
+      try {
+        const r = await fetch('/items', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre, descripcion }) });
+        mostrar(await r.json(), r.ok);
+      } catch (e) { mostrar({ error: 'Error de conexión' }, false); }
+      showLoading('load-crear', false);
+    }
+
+    async function updateItem() {
+      const id = document.getElementById('putId').value;
+      const nombre = document.getElementById('putNombre').value;
+      const descripcion = document.getElementById('putDesc').value;
+      if (!id) return mostrar({ error: 'Ingresa un ID' }, false);
+      showLoading('load-update', true);
+      try {
+        const r = await fetch(`/items/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre, descripcion }) });
+        mostrar(await r.json(), r.ok);
+      } catch (e) { mostrar({ error: 'Error de conexión' }, false); }
+      showLoading('load-update', false);
+    }
+
+    async function deleteItem() {
+      const id = document.getElementById('deleteId').value;
+      if (!id) return mostrar({ error: 'Ingresa un ID' }, false);
+      showLoading('load-delete', true);
+      try { const r = await fetch(`/items/${id}`, { method: 'DELETE' }); mostrar(await r.json(), r.ok); }
+      catch (e) { mostrar({ error: 'Error de conexión' }, false); }
+      showLoading('load-delete', false);
+    }
+
+    async function getUsuarios() {
+      showLoading('load-usuarios', true);
+      try { const r = await fetch('/usuarios'); mostrar(await r.json(), r.ok); }
+      catch (e) { mostrar({ error: 'Error de conexión' }, false); }
+      showLoading('load-usuarios', false);
+    }
+
+    async function getResumen() {
+      showLoading('load-usuarios', true);
+      try { const r = await fetch('/usuarios/resumen'); mostrar(await r.json(), r.ok); }
+      catch (e) { mostrar({ error: 'Error de conexión' }, false); }
+      showLoading('load-usuarios', false);
+    }
+
+    async function filtrarCiudad() {
+      const ciudad = document.getElementById('ciudadInput').value;
+      if (!ciudad) return mostrar({ error: 'Ingresa una ciudad' }, false);
+      showLoading('load-filtrar', true);
+      try { const r = await fetch(`/usuarios/filtrar?ciudad=${ciudad}`); mostrar(await r.json(), r.ok); }
+      catch (e) { mostrar({ error: 'Error de conexión' }, false); }
+      showLoading('load-filtrar', false);
+    }
+  </script>
+</body>
+
+</html>

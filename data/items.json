@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "nombre": "Laptop",
+    "descripcion": "Laptop gamer de alto rendimiento"
+  },
+  {
+    "id": 2,
+    "nombre": "Mouse",
+    "descripcion": "Mouse inalámbrico ergonómico"
+  },
+  {
+    "id": 3,
+    "nombre": "Auricular Lenovo ThinkPLus",
+    "descripcion": "audífono inalámbrico, bueno para deporte."
+  }
+]
